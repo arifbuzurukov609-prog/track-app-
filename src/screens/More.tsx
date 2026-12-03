@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { IconChevronRight, IconUpload } from '../components/icons'
 import { Button, Card, GroupSwitch, SectionLabel } from '../components/ui'
 import { importWorkbookFile } from '../data/importFile'
+import { buildWidgetData, copyAsync } from '../data/widgetExport'
 import { useProgram } from '../data/program'
 import { db, type ImportRecord } from '../db/schema'
 import { navigate } from '../lib/router'
@@ -84,6 +85,8 @@ export function More() {
         </section>
       )}
 
+      {p.hasData && <WidgetSection />}
+
       {imports && imports.length > 0 && (
         <section>
           <SectionLabel>Import history</SectionLabel>
@@ -123,5 +126,53 @@ function ImportStats({ r }: { r: ImportRecord }) {
       {s.added} new · {s.updated} changed · {s.unchanged} unchanged{s.missing ? ` · ${s.missing} removed by coach` : ''}
       {r.warnings?.length ? ` · ${r.warnings.length} warnings` : ''}
     </p>
+  )
+}
+
+/** Home-screen widget via the free Scriptable app. Everything is copied through the clipboard; nothing is uploaded. */
+function WidgetSection() {
+  const p = useProgram()
+  const [msg, setMsg] = useState<string | null>(null)
+  const appUrl = location.origin + location.pathname
+
+  const copy = async (what: 'script' | 'data') => {
+    setMsg(null)
+    try {
+      if (what === 'script') {
+        await copyAsync(() => fetch('./scriptable/track-widget.js').then((r) => {
+          if (!r.ok) throw new Error('Could not load the script')
+          return r.text()
+        }))
+        setMsg('Script copied. In Scriptable, tap +, paste, and name it “Track”.')
+      } else {
+        await copyAsync(async () => JSON.stringify(buildWidgetData(p, appUrl)))
+        setMsg('Schedule copied. Open Scriptable and tap the “Track” script to save it.')
+      }
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Copy failed')
+    }
+  }
+
+  return (
+    <section>
+      <SectionLabel>Home screen widget</SectionLabel>
+      <Card className="p-4">
+        <p className="text-[15px] leading-relaxed text-ink-2">
+          Show today's workout on your Home Screen with the free <span className="text-ink">Scriptable</span> app.
+        </p>
+        <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[14px] leading-relaxed text-muted">
+          <li>Install Scriptable from the App Store.</li>
+          <li>Tap <span className="text-ink-2">Copy script</span>. In Scriptable tap +, paste, name it “Track”. (Once.)</li>
+          <li>Tap <span className="text-ink-2">Copy schedule</span>, then open Scriptable and tap “Track”. (Again after each import.)</li>
+          <li>Long-press your Home Screen → + → Scriptable → Add. Long-press the widget → Edit Widget → Script: Track.</li>
+        </ol>
+        <p className="mt-2 text-[13px] text-faint">Optional widget parameter: sprints, mid d, both or all.</p>
+        <div className="mt-4 flex gap-2">
+          <Button className="flex-1" onClick={() => copy('script')}>Copy script</Button>
+          <Button variant="primary" className="flex-1" onClick={() => copy('data')}>Copy schedule</Button>
+        </div>
+        {msg && <p role="status" className="mt-3 text-[14px] text-ink-2">{msg}</p>}
+      </Card>
+    </section>
   )
 }
