@@ -85,7 +85,7 @@ export function More() {
         </section>
       )}
 
-      {p.hasData && <WidgetSection />}
+      <WidgetSection />
 
       {imports && imports.length > 0 && (
         <section>
@@ -115,6 +115,8 @@ export function More() {
           <p className="mt-2 text-faint">Backup and restore files come in a later phase.</p>
         </Card>
       </section>
+
+      <p className="text-center text-[12px] text-faint tabular">Version {__APP_VERSION__}</p>
     </div>
   )
 }
@@ -169,8 +171,9 @@ function WidgetSection() {
         <p className="mt-2 text-[13px] text-faint">Optional widget parameter: sprints, mid d, both or all.</p>
         <div className="mt-4 flex gap-2">
           <Button className="flex-1" onClick={() => copy('script')}>Copy script</Button>
-          <Button variant="primary" className="flex-1" onClick={() => copy('data')}>Copy schedule</Button>
+          <Button variant="primary" className="flex-1" disabled={!p.hasData} onClick={() => copy('data')}>Copy schedule</Button>
         </div>
+        {!p.hasData && <p className="mt-3 text-[14px] text-meet">Import the workbook above first. Each device keeps its own copy of the schedule.</p>}
         {msg && <p role="status" className="mt-3 text-[14px] text-ink-2">{msg}</p>}
       </Card>
     </section>
